@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Composable CDP — Architecture Animation · Google BigLake + Accenture Song</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue:   #4285F4;
+    --green:  #34A853;
+    --yellow: #FBBC05;
+    --red:    #EA4335;
+    --purple: #7B2FFF;
+    --ink:    #1A1A2E;
+    --slate:  #3C4043;
+    --gray:   #5F6368;
+    --line:   #E8EAED;
+    --bg:     #F8FAFE;
+    --white:  #FFFFFF;
+  }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 20px 40px;
+  }
+
+  /* ── Header ── */
+  .header { width: 100%; max-width: 1120px; margin-bottom: 22px; }
+  .rainbow-bar { display: flex; gap: 10px; margin-bottom: 10px; }
+  .rainbow-bar span { height: 6px; border-radius: 3px; flex: 1; }
+  .header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; color: var(--ink); }
+  .header p  { font-size: 13px; color: var(--gray); margin-top: 4px; }
+
+  /* ── Phase controls ── */
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; max-width: 1120px; margin-bottom: 18px; align-items: center; }
+
+  .phase-btn {
+    padding: 8px 18px; border-radius: 24px; border: none; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 500;
+    background: var(--white); color: var(--slate);
+    box-shadow: 0 1px 4px rgba(0,0,0,.12);
+    transition: all .25s; white-space: nowrap;
+  }
+  .phase-btn.active {
+    font-weight: 700; color: #fff;
+    transform: scale(1.04);
+  }
+  .play-btn {
+    margin-left: auto; padding: 8px 22px; border-radius: 24px; border: none; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 700; color: #fff;
+    background: var(--blue); box-shadow: 0 4px 14px rgba(66,133,244,.4);
+    transition: all .25s;
+  }
+  .play-btn.paused { background: var(--red); box-shadow: 0 4px 14px rgba(234,67,53,.4); }
+
+  /* ── Info banner ── */
+  .info-banner {
+    width: 100%; max-width: 1120px; margin-bottom: 16px;
+    padding: 13px 20px; border-radius: 12px;
+    border-left: 4px solid var(--blue);
+    background: rgba(66,133,244,.07);
+    font-size: 14px; line-height: 1.6; color: var(--ink);
+    transition: all .4s;
+  }
+
+  /* ── SVG canvas ── */
+  .canvas-wrap {
+    width: 100%; max-width: 1120px;
+    background: var(--white);
+    border-radius: 20px;
+    box-shadow: 0 4px 32px rgba(0,0,0,.08);
+    overflow: hidden;
+    padding: 6px;
+  }
+  .canvas-wrap svg { width: 100%; height: auto; display: block; }
+
+  /* ── Benefits row ── */
+  .benefits {
+    display: grid; grid-template-columns: repeat(5,1fr);
+    gap: 10px; width: 100%; max-width: 1120px; margin-top: 16px;
+  }
+  .benefit-card {
+    background: var(--white); border: 1.5px solid var(--line);
+    border-radius: 14px; padding: 14px 8px; text-align: center;
+    cursor: pointer; transition: all .3s;
+  }
+  .benefit-card:hover { transform: scale(1.03); }
+  .benefit-card.active { transform: scale(1.05); }
+  .benefit-card .icon  { font-size: 22px; margin-bottom: 6px; }
+  .benefit-card .value { font-size: 21px; font-weight: 800; letter-spacing: -0.5px; }
+  .benefit-card .label { font-size: 11px; color: var(--gray); margin-top: 3px; }
+
+  /* ── Tags footer ── */
+  .tags {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    margin-top: 14px; padding: 14px 20px;
+    background: var(--white); border-radius: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    width: 100%; max-width: 1120px;
+  }
+  .tag {
+    padding: 5px 13px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+
+  /* ── Tooltip ── */
+  .tooltip {
+    position: fixed; pointer-events: none; z-index: 100;
+    background: var(--ink); color: #fff;
+    font-size: 12px; padding: 8px 12px; border-radius: 8px;
+    max-width: 220px; line-height: 1.5;
+    box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    opacity: 0; transition: opacity .2s;
+  }
+  .tooltip.visible { opacity: 1; }
+
+  /* ── Progress bar ── */
+  .progress { width:100%; max-width:1120px; height:3px; background:var(--line); border-radius:2px; margin-bottom:16px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:2px; transition: width 3s linear, background .3s; }
+
+  @media (max-width: 700px) {
+    .benefits { grid-template-columns: repeat(3,1fr); }
+    .controls { gap: 6px; }
+    .phase-btn { padding: 6px 12px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Tooltip -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- Header -->
+<div class="header">
+  <div class="rainbow-bar">
+    <span style="background:#4285F4"></span>
+    <span style="background:#EA4335"></span>
+    <span style="background:#FBBC05"></span>
+    <span style="background:#34A853"></span>
+  </div>
+  <h1>Composable CDP — Architecture Animation</h1>
+  <p>Google BigLake + Apache Iceberg × Accenture Song &nbsp;·&nbsp; Interactive 5-Phase Data Journey</p>
+</div>
+
+<!-- Phase controls -->
+<div class="controls" id="controls"></div>
+
+<!-- Progress bar -->
+<div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- Info banner -->
+<div class="info-banner" id="infoBanner"></div>
+
+<!-- SVG canvas -->
+<div class="canvas-wrap">
+<svg id="arch" viewBox="0 0 1020 640" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lakeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EEF4FF"/>
+      <stop offset="100%" stop-color="#E8F0FE"/>
+    </linearGradient>
+    <linearGradient id="aiGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F3E8FF"/>
+      <stop offset="100%" stop-color="#EDE0FF"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="arrowBlue"  markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L0,8 L9,4 z" fill="#4285F4"/></marker>
+    <marker id="arrowGreen" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L0,8 L9,4 z" fill="#34A853"/></marker>
+    <marker id="arrowRed"   markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L0,8 L9,4 z" fill="#EA4335"/></marker>
+    <marker id="arrowYellow"markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L0,8 L9,4 z" fill="#FBBC05"/></marker>
+    <marker id="arrowPurple"markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L0,8 L9,4 z" fill="#7B2FFF"/></marker>
+  </defs>
+
+  <!-- ══ BIGLAKE ICEBERG CORE ══ -->
+  <rect id="lakeCore" x="320" y="25" width="380" height="575" rx="18"
+    fill="url(#lakeGrad)" stroke="#C5D5F5" stroke-width="1.5"/>
+
+  <!-- BigLake header bar -->
+  <rect x="336" y="37" width="348" height="38" rx="9" fill="#4285F4"/>
+  <text x="510" y="52" text-anchor="middle" fill="#fff" font-size="9" font-weight="700" font-family="DM Sans,system-ui" letter-spacing="1">GOOGLE BIGLAKE + APACHE ICEBERG V2</text>
+  <text x="510" y="66" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-size="10.5" font-weight="600" font-family="DM Sans,system-ui">Unified Open Lakehouse · Zero-Copy · Multi-Cloud</text>
+
+  <!-- Iceberg table pills -->
+  <g id="icebergTables">
+    <rect x="336" y="86" width="348" height="44" rx="8" fill="rgba(66,133,244,0.06)" stroke="#D0E0FF" stroke-width="1"/>
+    <text x="510" y="101" text-anchor="middle" fill="#4285F4" font-size="8.5" font-weight="700" font-family="DM Sans,system-ui" letter-spacing="1.5">ICEBERG TABLES — ZERO-COPY OPEN FORMAT</text>
+    <rect x="344" y="107" width="50" height="16" rx="4" fill="#4285F4" opacity="0.2"/>
+    <text x="369" y="119" text-anchor="middle" fill="#4285F4" font-size="8" font-weight="600" font-family="DM Sans,system-ui">GA4</text>
+    <rect x="400" y="107" width="50" height="16" rx="4" fill="#34A853" opacity="0.2"/>
+    <text x="425" y="119" text-anchor="middle" fill="#34A853" font-size="8" font-weight="600" font-family="DM Sans,system-ui">CRM</text>
+    <rect x="456" y="107" width="50" height="16" rx="4" fill="#FBBC05" opacity="0.2"/>
+    <text x="481" y="119" text-anchor="middle" fill="#A07800" font-size="8" font-weight="600" font-family="DM Sans,system-ui">POS</text>
+    <rect x="512" y="107" width="50" height="16" rx="4" fill="#EA4335" opacity="0.2"/>
+    <text x="537" y="119" text-anchor="middle" fill="#EA4335" font-size="8" font-weight="600" font-family="DM Sans,system-ui">SAP</text>
+    <rect x="568" y="107" width="50" height="16" rx="4" fill="#7B2FFF" opacity="0.2"/>
+    <text x="593" y="119" text-anchor="middle" fill="#7B2FFF" font-size="8" font-weight="600" font-family="DM Sans,system-ui">SaaS</text>
+    <rect x="624" y="107" width="52" height="16" rx="4" fill="#4285F4" opacity="0.2"/>
+    <text x="650" y="119" text-anchor="middle" fill="#4285F4" font-size="8" font-weight="600" font-family="DM Sans,system-ui">S3/ADLS</text>
+  </g>
+
+  <!-- Identity Resolution -->
+  <rect id="box-identity" x="336" y="140" width="348" height="80" rx="11"
+    fill="#F8F8F8" stroke="#E0E0E0" stroke-width="1"/>
+  <text x="510" y="163" text-anchor="middle" fill="#34A853" font-size="13" font-weight="700" font-family="DM Sans,system-ui">🔗  Identity Resolution Engine</text>
+  <text x="510" y="181" text-anchor="middle" fill="#5F6368" font-size="10" font-family="DM Sans,system-ui">Cross-system customer graph · 500M+ identities natively unified</text>
+  <text x="510" y="197" text-anchor="middle" fill="#5F6368" font-size="10" font-family="DM Sans,system-ui">No PII movement · GDPR-safe · Real-time merge</text>
+  <text x="510" y="213" text-anchor="middle" fill="#34A853" font-size="9" font-weight="700" font-family="DM Sans,system-ui">30M records (Wendy's) · 500M identities (P&amp;G) · 92+ deployments</text>
+
+  <!-- BigLake Metastore -->
+  <rect id="box-metastore" x="336" y="232" width="348" height="80" rx="11"
+    fill="#F8F8F8" stroke="#E0E0E0" stroke-width="1"/>
+  <text x="510" y="255" text-anchor="middle" fill="#4285F4" font-size="13" font-weight="700" font-family="DM Sans,system-ui">🛡  BigLake Metastore</text>
+  <text x="510" y="273" text-anchor="middle" fill="#5F6368" font-size="10" font-family="DM Sans,system-ui">Row/column governance enforced across ALL engines &amp; clouds</text>
+  <text x="510" y="289" text-anchor="middle" fill="#5F6368" font-size="10" font-family="DM Sans,system-ui">GDPR opt-outs · RBAC · Dataplex Universal Catalog</text>
+  <text x="510" y="305" text-anchor="middle" fill="#4285F4" font-size="9" font-weight="700" font-family="DM Sans,system-ui">One policy → BigQuery · Spark · Flink · Trino · Snowflake · Databricks</text>
+
+  <!-- Iceberg REST Catalog -->
+  <rect id="box-catalog" x="336" y="324" width="348" height="72" rx="11"
+    fill="#F8F8F8" stroke="#E0E0E0" stroke-width="1"/>
+  <text x="510" y="347" text-anchor="middle" fill="#A07800" font-size="13" font-weight="700" font-family="DM Sans,system-ui">📡  Iceberg REST Catalog Federation</text>
+  <text x="510" y="365" text-anchor="middle" fill="#5F6368" font-size="10" font-family="DM Sans,system-ui">Query-in-place · any engine · data never moves</text>
+  <text x="510" y="381" text-anchor="middle" fill="#A07800" font-size="9" font-weight="700" font-family="DM Sans,system-ui">Preview Apr 2026: AWS + Databricks · Q3 2026: Azure + Snowflake · GA Q4 2026</text>
+
+  <!-- Streaming + Compaction -->
+  <rect id="box-streaming" x="336" y="408" width="348" height="62" rx="11"
+    fill="#F8F8F8" stroke="#E0E0E0" stroke-width="1"/>
+  <text x="510" y="431" text-anchor="middle" fill="#EA4335" font-size="13" font-weight="700" font-family="DM Sans,system-ui">🔄  High-Throughput Streaming</text>
+  <text x="510" y="449" text-anchor="middle" fill="#5F6368" font-size="10" font-family="DM Sans,system-ui">Tens of GBPS ingest · adaptive compaction · GC built-in</text>
+  <text x="510" y="463" text-anchor="middle" fill="#EA4335" font-size="9" font-weight="700" font-family="DM Sans,system-ui">Campaign feedback loop · data flywheel · continuous improvement</text>
+
+  <!-- Stats chips -->
+  <g id="statChips">
+    <rect x="340" y="482" width="72" height="48" rx="9" fill="rgba(66,133,244,0.1)"/>
+    <text x="376" y="502" text-anchor="middle" fill="#4285F4" font-size="17" font-weight="800" font-family="DM Sans,system-ui">0</text>
+    <text x="376" y="520" text-anchor="middle" fill="#5F6368" font-size="8.5" font-family="DM Sans,system-ui">data copies</text>
+
+    <rect x="420" y="482" width="76" height="48" rx="9" fill="rgba(52,168,83,0.1)"/>
+    <text x="458" y="502" text-anchor="middle" fill="#34A853" font-size="17" font-weight="800" font-family="DM Sans,system-ui">&lt;10ms</text>
+    <text x="458" y="520" text-anchor="middle" fill="#5F6368" font-size="8.5" font-family="DM Sans,system-ui">query latency</text>
+
+    <rect x="504" y="482" width="76" height="48" rx="9" fill="rgba(251,188,5,0.1)"/>
+    <text x="542" y="502" text-anchor="middle" fill="#A07800" font-size="17" font-weight="800" font-family="DM Sans,system-ui">&lt;2min</text>
+    <text x="542" y="520" text-anchor="middle" fill="#5F6368" font-size="8.5" font-family="DM Sans,system-ui">audience refresh</text>
+
+    <rect x="588" y="482" width="76" height="48" rx="9" fill="rgba(123,47,255,0.1)"/>
+    <text x="626" y="502" text-anchor="middle" fill="#7B2FFF" font-size="17" font-weight="800" font-family="DM Sans,system-ui">40%+</text>
+    <text x="626" y="520" text-anchor="middle" fill="#5F6368" font-size="8.5" font-family="DM Sans,system-ui">cost reduction</text>
+  </g>
+
+  <!-- AI Layer bottom -->
+  <rect id="box-ai" x="320" y="540" width="380" height="50" rx="12"
+    fill="url(#aiGrad)" stroke="#D0BAFF" stroke-width="1.5"/>
+  <text x="430" y="561" text-anchor="middle" fill="#7B2FFF" font-size="12" font-weight="700" font-family="DM Sans,system-ui">🤖 Vertex AI</text>
+  <text x="430" y="578" text-anchor="middle" fill="#7B2FFF" font-size="10" font-family="DM Sans,system-ui">Agent Engine</text>
+  <text x="560" y="561" text-anchor="middle" fill="#7B2FFF" font-size="12" font-weight="700" font-family="DM Sans,system-ui">✦ BigQuery ML</text>
+  <text x="560" y="578" text-anchor="middle" fill="#7B2FFF" font-size="10" font-family="DM Sans,system-ui">Gemini 2.0</text>
+  <text x="665" y="561" text-anchor="middle" fill="#7B2FFF" font-size="12" font-weight="700" font-family="DM Sans,system-ui">⚡ LTV · Churn</text>
+  <text x="665" y="578" text-anchor="middle" fill="#7B2FFF" font-size="10" font-family="DM Sans,system-ui">Affinity · Propensity</text>
+
+  <!-- ══ DATA SOURCES (left) ══ -->
+  <g id="sources">
+    <rect x="20" y="65"  width="148" height="38" rx="9" id="src-ga4"   class="src-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="94" y="80"  text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">📊 Google Analytics 4</text>
+    <text x="94" y="96"  text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Web · App · Events</text>
+
+    <rect x="20" y="118" width="148" height="38" rx="9" id="src-ads"   class="src-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="94" y="133" text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">📣 Google Ads</text>
+    <text x="94" y="149" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Campaigns · Clicks · Conv.</text>
+
+    <rect x="20" y="171" width="148" height="38" rx="9" id="src-crm"   class="src-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="94" y="186" text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">👥 CRM / Salesforce</text>
+    <text x="94" y="202" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Contacts · Deals · History</text>
+
+    <rect x="20" y="224" width="148" height="38" rx="9" id="src-pos"   class="src-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="94" y="239" text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">🛒 POS / Commerce</text>
+    <text x="94" y="255" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Transactions · Loyalty</text>
+
+    <rect x="20" y="277" width="148" height="38" rx="9" id="src-sap"   class="src-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="94" y="292" text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">🏭 SAP ERP</text>
+    <text x="94" y="308" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Orders · Supply Chain</text>
+
+    <rect x="20" y="330" width="148" height="38" rx="9" id="src-sw"    class="src-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="94" y="345" text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">☁️ AWS S3 / ADLS</text>
+    <text x="94" y="361" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Federated · Zero-copy</text>
+
+    <!-- Source → BigLake connector lines -->
+    <line id="src-line-ga4" x1="168" y1="84"  x2="320" y2="200" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+    <line id="src-line-ads" x1="168" y1="137" x2="320" y2="200" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+    <line id="src-line-crm" x1="168" y1="190" x2="320" y2="200" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+    <line id="src-line-pos" x1="168" y1="243" x2="320" y2="200" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+    <line id="src-line-sap" x1="168" y1="296" x2="320" y2="200" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+    <line id="src-line-sw"  x1="168" y1="349" x2="320" y2="200" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+
+    <!-- GA label -->
+    <rect x="22" y="394" width="144" height="22" rx="6" fill="rgba(66,133,244,0.12)"/>
+    <text x="94" y="409" text-anchor="middle" fill="#4285F4" font-size="9" font-weight="700" font-family="DM Sans,system-ui">GA NOW · ZERO-COPY CONNECTORS</text>
+  </g>
+
+  <!-- ══ ACTIVATION CHANNELS (right) ══ -->
+  <g id="channels">
+    <rect x="852" y="80"  width="148" height="38" rx="9" id="ch-media"  class="ch-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="926" y="95"  text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">📱 Paid Media</text>
+    <text x="926" y="111" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Google · Meta · DV360</text>
+
+    <rect x="852" y="135" width="148" height="38" rx="9" id="ch-email"  class="ch-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="926" y="150" text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">✉️ Email / SMS</text>
+    <text x="926" y="166" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Lifecycle · Transactional</text>
+
+    <rect x="852" y="190" width="148" height="38" rx="9" id="ch-push"   class="ch-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="926" y="205" text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">🔔 Push / In-App</text>
+    <text x="926" y="221" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Real-time triggers</text>
+
+    <rect x="852" y="245" width="148" height="38" rx="9" id="ch-journey" class="ch-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="926" y="260" text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">🗺️ Journey Orch.</text>
+    <text x="926" y="276" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Sub-10ms decisions</text>
+
+    <rect x="852" y="300" width="148" height="38" rx="9" id="ch-cs"     class="ch-box" fill="#F4F4F4" stroke="#E0E0E0" stroke-width="1"/>
+    <text x="926" y="315" text-anchor="middle" fill="#3C4043" font-size="11" font-weight="500" font-family="DM Sans,system-ui">🎧 Customer Svc</text>
+    <text x="926" y="331" text-anchor="middle" fill="#9AA0A6" font-size="9"  font-family="DM Sans,system-ui">Gemini CX agent</text>
+
+    <!-- BigLake → Channel connectors -->
+    <line id="ch-line-media"  x1="700" y1="360" x2="852" y2="99"  stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+    <line id="ch-line-email"  x1="700" y1="360" x2="852" y2="154" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+    <line id="ch-line-push"   x1="700" y1="360" x2="852" y2="209" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+    <line id="ch-line-journey" x1="700" y1="360" x2="852" y2="264" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+    <line id="ch-line-cs"     x1="700" y1="360" x2="852" y2="319" stroke="#E0E0E0" stroke-width="1" stroke-dasharray="5,4"/>
+
+    <!-- Outcomes label -->
+    <rect x="854" y="360" width="144" height="22" rx="6" fill="rgba(52,168,83,0.12)"/>
+    <text x="926" y="375" text-anchor="middle" fill="#34A853" font-size="9" font-weight="700" font-family="DM Sans,system-ui">+8–10% CONVERSION · 92+ IMPLS</text>
+  </g>
+
+  <!-- ══ ACCENTURE badge ══ -->
+  <rect x="20" y="430" width="148" height="110" rx="11" fill="rgba(123,47,255,0.06)" stroke="#D0BAFF" stroke-width="1.5"/>
+  <text x="94" y="455" text-anchor="middle" fill="#7B2FFF" font-size="11" font-weight="800" font-family="DM Sans,system-ui">⚡ Accenture Song</text>
+  <text x="94" y="473" text-anchor="middle" fill="#5F6368" font-size="9" font-family="DM Sans,system-ui">36,000+ GCP pros</text>
+  <text x="94" y="489" text-anchor="middle" fill="#5F6368" font-size="9" font-family="DM Sans,system-ui">92+ CDP deployments</text>
+  <text x="94" y="505" text-anchor="middle" fill="#5F6368" font-size="9" font-family="DM Sans,system-ui">CDIP Sandbox: 8wk/$300K</text>
+  <text x="94" y="521" text-anchor="middle" fill="#7B2FFF" font-size="9" font-weight="700" font-family="DM Sans,system-ui">vs 16wk/$1M+ custom</text>
+
+  <!-- Old vs New callout -->
+  <rect x="852" y="365" width="148" height="140" rx="11" fill="rgba(234,67,53,0.05)" stroke="#FFCDD2" stroke-width="1.5"/>
+  <text x="926" y="390" text-anchor="middle" fill="#EA4335" font-size="10.5" font-weight="800" font-family="DM Sans,system-ui">Old → New</text>
+  <text x="926" y="410" text-anchor="middle" fill="#5F6368" font-size="9" font-family="DM Sans,system-ui">8–12 copies → 0 copies</text>
+  <text x="926" y="428" text-anchor="middle" fill="#5F6368" font-size="9" font-family="DM Sans,system-ui">72hr lag → sub-10ms</text>
+  <text x="926" y="446" text-anchor="middle" fill="#5F6368" font-size="9" font-family="DM Sans,system-ui">6 governance systems → 1</text>
+  <text x="926" y="464" text-anchor="middle" fill="#5F6368" font-size="9" font-family="DM Sans,system-ui">3–6mo onboard → days</text>
+  <text x="926" y="482" text-anchor="middle" fill="#5F6368" font-size="9" font-family="DM Sans,system-ui">$1M+ build → $300K POC</text>
+
+  <!-- ══ ANIMATED PARTICLES GROUP ══ -->
+  <g id="particles"></g>
+</svg>
+</div>
+
+<!-- Benefits row -->
+<div class="benefits" id="benefits"></div>
+
+<!-- Tags -->
+<div class="tags" id="tags"></div>
+
+<script>
+// ── Config ───────────────────────────────────────────────────────────────────
+const G = { blue:"#4285F4", green:"#34A853", yellow:"#FBBC05", red:"#EA4335", purple:"#7B2FFF" };
+
+const PHASES = [
+  { id:0, label:"Overview",    color:G.blue,   phase:"overview",
+    desc:"Click any phase button above or hit Auto-Play to watch the full Composable CDP data journey animate step-by-step. Hover over boxes for details." },
+  { id:1, label:"1 · Ingest", color:G.blue,   phase:"ingest",
+    desc:"INGEST — GA4, Ads, CRM, POS, SAP and federated cloud stores stream into BigLake as Apache Iceberg V2 tables. Zero ETL. Zero data copies. Data stays in-place; only its table format changes." },
+  { id:2, label:"2 · Unify",  color:G.green,  phase:"unify",
+    desc:"UNIFY — BigLake's Identity Resolution Engine merges 500M+ identities across all sources into one unified customer graph. No PII movement. GDPR-safe. Real-time merge at sub-10ms." },
+  { id:3, label:"3 · Analyze",color:G.purple, phase:"analyze",
+    desc:"ANALYZE — Vertex AI Agent Engine and BigQuery ML read live Iceberg data directly. LTV, churn, affinity and propensity models run on today's data — not yesterday's batch copies." },
+  { id:4, label:"4 · Activate",color:G.yellow,phase:"activate",
+    desc:"ACTIVATE — Iceberg REST Catalog Federation pushes real-time segments to Paid Media, Email, Journey Orchestration and Customer Service in under 2 minutes. No reverse-ETL. No staging." },
+  { id:5, label:"5 · Learn",  color:G.red,    phase:"learn",
+    desc:"LEARN — Campaign signals and engagement data flow back into BigLake via the streaming layer. The data flywheel continuously retrains models, improving every segment and prediction over time." },
+];
+
+const BENEFITS = [
+  { label:"Conversion",     value:"+8–10%",  color:G.blue,   icon:"📈", phase:4 },
+  { label:"Audience Refresh",value:"<2 min", color:G.green,  icon:"⚡", phase:4 },
+  { label:"Customer LTV",   value:"+10–20%", color:G.purple, icon:"💎", phase:3 },
+  { label:"Acquisition",    value:"+25–50%", color:G.yellow, icon:"🎯", phase:4 },
+  { label:"Churn Reduction",value:"5–15%↓",  color:G.red,    icon:"🔁", phase:5 },
+];
+
+const TAGS = [
+  {t:"Apache Iceberg V2",c:G.blue},{t:"Zero-Copy Reads",c:G.green},
+  {t:"BigLake Metastore",c:G.blue},{t:"Vertex AI Agent Engine",c:G.purple},
+  {t:"Cross-Cloud Interconnect · GA",c:G.red},{t:"Iceberg REST Catalog · Preview Apr 2026",c:G.yellow},
+  {t:"SaaS Connectors · GA",c:G.green},{t:"92+ Implementations",c:G.green},
+  {t:"Accenture CDIP Sandbox · 8wks · $300K",c:G.purple},
+];
+
+// ── State ────────────────────────────────────────────────────────────────────
+let currentPhase = 0;
+let playing = false;
+let autoTimer = null;
+let progressTimer = null;
+let progressStart = null;
+
+// ── Init controls ────────────────────────────────────────────────────────────
+const controlsEl = document.getElementById('controls');
+PHASES.forEach(ph => {
+  const btn = document.createElement('button');
+  btn.className = 'phase-btn';
+  btn.textContent = ph.label;
+  btn.id = 'phasebtn-' + ph.id;
+  btn.onclick = () => { stopAuto(); setPhase(ph.id); };
+  controlsEl.appendChild(btn);
+});
+const playBtn = document.createElement('button');
+playBtn.className = 'play-btn';
+playBtn.textContent = '▶ Auto-Play';
+playBtn.onclick = togglePlay;
+controlsEl.appendChild(playBtn);
+
+// Benefits
+const benefitsEl = document.getElementById('benefits');
+BENEFITS.forEach(b => {
+  const card = document.createElement('div');
+  card.className = 'benefit-card';
+  card.id = 'benefit-' + b.phase;
+  card.innerHTML = `<div class="icon">${b.icon}</div><div class="value" style="color:${b.color}">${b.value}</div><div class="label">${b.label}</div>`;
+  card.onclick = () => { stopAuto(); setPhase(b.phase); };
+  benefitsEl.appendChild(card);
+});
+
+// Tags
+const tagsEl = document.getElementById('tags');
+TAGS.forEach(t => {
+  const tag = document.createElement('span');
+  tag.className = 'tag';
+  tag.textContent = t.t;
+  tag.style.background = t.c + '16';
+  tag.style.color = t.c;
+  tagsEl.appendChild(tag);
+});
+
+// ── Phase setter ─────────────────────────────────────────────────────────────
+function setPhase(id) {
+  currentPhase = id;
+  const ph = PHASES[id];
+
+  // Update banner
+  const banner = document.getElementById('infoBanner');
+  banner.textContent = ph.desc;
+  banner.style.borderLeftColor = ph.color;
+  banner.style.background = ph.color + '10';
+
+  // Update phase buttons
+  PHASES.forEach(p => {
+    const btn = document.getElementById('phasebtn-' + p.id);
+    if (btn) {
+      if (p.id === id) {
+        btn.classList.add('active');
+        btn.style.background = p.color;
+        btn.style.boxShadow = `0 4px 14px ${p.color}55`;
+        btn.style.color = '#fff';
+      } else {
+        btn.classList.remove('active');
+        btn.style.background = '';
+        btn.style.boxShadow = '';
+        btn.style.color = '';
+      }
+    }
+  });
+
+  // Update benefit cards
+  BENEFITS.forEach(b => {
+    const card = document.getElementById('benefit-' + b.phase);
+    if (card) {
+      if (b.phase === id || id === 0) {
+        card.classList.add('active');
+        card.style.borderColor = b.color;
+        card.style.background = b.color + '12';
+        card.style.boxShadow = `0 4px 16px ${b.color}33`;
+      } else {
+        card.classList.remove('active');
+        card.style.borderColor = '';
+        card.style.background = '';
+        card.style.boxShadow = '';
+      }
+    }
+  });
+
+  // Apply SVG visual states
+  applyPhaseStyles(id);
+
+  // Clear + spawn particles
+  spawnParticles(id);
+}
+
+// ── SVG visual states ────────────────────────────────────────────────────────
+function setBox(id, active, color) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.transition = 'all 0.4s';
+  el.setAttribute('stroke', active ? color : '#E0E0E0');
+  el.setAttribute('stroke-width', active ? '2.5' : '1');
+  el.setAttribute('fill', active ? color + '18' : '#F8F8F8');
+  if (active) el.setAttribute('filter', 'url(#glow)');
+  else el.removeAttribute('filter');
+}
+
+function setLines(selector, active, color) {
+  document.querySelectorAll(selector).forEach(el => {
+    el.setAttribute('stroke', active ? color : '#E0E0E0');
+    el.setAttribute('stroke-width', active ? '2' : '1');
+    el.setAttribute('stroke-dasharray', active ? '8,4' : '5,4');
+    el.setAttribute('opacity', active ? '0.85' : '0.4');
+    if (active) el.setAttribute('marker-end', 'url(#arrow' + colorName(color) + ')');
+    else el.removeAttribute('marker-end');
+  });
+}
+
+function setSrcBoxes(active, color) {
+  document.querySelectorAll('.src-box').forEach(el => {
+    el.setAttribute('stroke', active ? color : '#E0E0E0');
+    el.setAttribute('stroke-width', active ? '2' : '1');
+    el.setAttribute('fill', active ? color + '14' : '#F4F4F4');
+  });
+}
+
+function setChBoxes(active, color) {
+  document.querySelectorAll('.ch-box').forEach(el => {
+    el.setAttribute('stroke', active ? color : '#E0E0E0');
+    el.setAttribute('stroke-width', active ? '2' : '1');
+    el.setAttribute('fill', active ? color + '14' : '#F4F4F4');
+  });
+}
+
+function setLakeCore(active, color) {
+  const el = document.getElementById('lakeCore');
+  if (!el) return;
+  el.setAttribute('stroke', active ? color : '#C5D5F5');
+  el.setAttribute('stroke-width', active ? '3' : '1.5');
+}
+
+function colorName(c) {
+  if (c === G.blue) return 'Blue';
+  if (c === G.green) return 'Green';
+  if (c === G.red) return 'Red';
+  if (c === G.yellow) return 'Yellow';
+  if (c === G.purple) return 'Purple';
+  return 'Blue';
+}
+
+function applyPhaseStyles(id) {
+  // Reset all
+  setSrcBoxes(false);
+  setChBoxes(false);
+  setLines('[id^="src-line"]', false);
+  setLines('[id^="ch-line"]', false);
+  setBox('box-identity', false);
+  setBox('box-metastore', false);
+  setBox('box-catalog', false);
+  setBox('box-streaming', false);
+  setBox('box-ai', false);
+  setLakeCore(false);
+
+  if (id === 1) { // Ingest
+    setSrcBoxes(true, G.blue);
+    setLines('[id^="src-line"]', true, G.blue);
+    setLakeCore(true, G.blue);
+  } else if (id === 2) { // Unify
+    setBox('box-identity', true, G.green);
+    setLakeCore(true, G.green);
+  } else if (id === 3) { // Analyze
+    setBox('box-metastore', true, G.blue);
+    setBox('box-ai', true, G.purple);
+    setLakeCore(true, G.purple);
+  } else if (id === 4) { // Activate
+    setBox('box-catalog', true, G.yellow);
+    setChBoxes(true, G.green);
+    setLines('[id^="ch-line"]', true, G.green);
+  } else if (id === 5) { // Learn
+    setBox('box-streaming', true, G.red);
+    setChBoxes(true, G.red);
+    setLines('[id^="ch-line"]', true, G.red);
+  }
+}
+
+// ── Particle system ──────────────────────────────────────────────────────────
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let particleIntervals = [];
+
+function clearParticles() {
+  particleIntervals.forEach(clearInterval);
+  particleIntervals = [];
+  const pg = document.getElementById('particles');
+  if (pg) pg.innerHTML = '';
+}
+
+function spawnParticle(x1, y1, x2, y2, color, delay) {
+  return setTimeout(() => {
+    const svg = document.getElementById('arch');
+    const pg = document.getElementById('particles');
+    if (!svg || !pg) return;
+
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('r', '5');
+    circle.setAttribute('fill', color);
+    circle.setAttribute('opacity', '0.9');
+    pg.appendChild(circle);
+
+    const dur = 1300 + Math.random() * 300;
+    let start = null;
+
+    function animate(ts) {
+      if (!start) start = ts;
+      const t = Math.min((ts - start) / dur, 1);
+      const ease = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+      const cx = x1 + (x2 - x1) * ease;
+      const cy = y1 + (y2 - y1) * ease;
+      circle.setAttribute('cx', cx);
+      circle.setAttribute('cy', cy);
+      circle.setAttribute('r', 4 + Math.sin(t * Math.PI) * 2.5);
+      circle.setAttribute('opacity', t < 0.1 ? t * 9 : t > 0.85 ? (1-t) * 7 : 0.9);
+      if (t < 1) requestAnimationFrame(animate);
+      else circle.remove();
+    }
+    requestAnimationFrame(animate);
+  }, delay);
+}
+
+function spawnParticles(phase) {
+  clearParticles();
+
+  const configs = {
+    1: [ // Ingest: sources → identity box
+      { x1:168,y1:84,  x2:400,y2:180, color:G.blue,   base:0   },
+      { x1:168,y1:137, x2:400,y2:180, color:G.blue,   base:200 },
+      { x1:168,y1:190, x2:400,y2:180, color:G.green,  base:400 },
+      { x1:168,y1:243, x2:400,y2:180, color:G.green,  base:600 },
+      { x1:168,y1:296, x2:400,y2:180, color:G.red,    base:800 },
+      { x1:168,y1:349, x2:400,y2:180, color:G.blue,   base:1000},
+    ],
+    2: [ // Unify: table pills → identity box
+      { x1:369,y1:115, x2:510,y2:190, color:G.green, base:0   },
+      { x1:425,y1:115, x2:510,y2:190, color:G.green, base:200 },
+      { x1:481,y1:115, x2:510,y2:190, color:G.green, base:400 },
+      { x1:537,y1:115, x2:510,y2:190, color:G.green, base:600 },
+      { x1:593,y1:115, x2:510,y2:190, color:G.green, base:800 },
+    ],
+    3: [ // Analyze: metastore → AI
+      { x1:510,y1:272, x2:430,y2:565, color:G.purple, base:0   },
+      { x1:510,y1:272, x2:560,y2:565, color:G.purple, base:300 },
+      { x1:510,y1:272, x2:665,y2:565, color:G.purple, base:600 },
+    ],
+    4: [ // Activate: catalog → channels
+      { x1:700,y1:360, x2:852,y2:99,  color:G.green, base:0   },
+      { x1:700,y1:360, x2:852,y2:154, color:G.green, base:200 },
+      { x1:700,y1:360, x2:852,y2:209, color:G.yellow,base:400 },
+      { x1:700,y1:360, x2:852,y2:264, color:G.green, base:600 },
+      { x1:700,y1:360, x2:852,y2:319, color:G.green, base:800 },
+    ],
+    5: [ // Learn: channels → streaming
+      { x1:852,y1:99,  x2:510,y2:440, color:G.red, base:0   },
+      { x1:852,y1:154, x2:510,y2:440, color:G.red, base:300 },
+      { x1:852,y1:209, x2:510,y2:440, color:G.red, base:600 },
+      { x1:852,y1:264, x2:510,y2:440, color:G.red, base:900 },
+    ],
+  };
+
+  const cfg = configs[phase];
+  if (!cfg) return;
+
+  function wave() {
+    cfg.forEach(c => spawnParticle(c.x1, c.y1, c.x2, c.y2, c.color, c.base));
+  }
+  wave();
+  const iv = setInterval(wave, 1800);
+  particleIntervals.push(iv);
+}
+
+// ── Auto-play ────────────────────────────────────────────────────────────────
+function startProgress(color) {
+  const fill = document.getElementById('progressFill');
+  if (!fill) return;
+  fill.style.width = '0%';
+  fill.style.background = color;
+  fill.style.transition = 'none';
+  requestAnimationFrame(() => {
+    fill.style.transition = 'width 2.85s linear';
+    fill.style.width = '100%';
+  });
+}
+
+function togglePlay() {
+  if (playing) { stopAuto(); }
+  else { startAuto(); }
+}
+
+function startAuto() {
+  playing = true;
+  playBtn.textContent = '⏸ Pause';
+  playBtn.classList.add('paused');
+  if (currentPhase === 0) setPhase(1);
+  startProgress(PHASES[currentPhase].color);
+
+  autoTimer = setInterval(() => {
+    const next = currentPhase >= 5 ? 1 : currentPhase + 1;
+    setPhase(next);
+    startProgress(PHASES[next].color);
+  }, 3000);
+}
+
+function stopAuto() {
+  playing = false;
+  playBtn.textContent = '▶ Auto-Play';
+  playBtn.classList.remove('paused');
+  clearInterval(autoTimer);
+  const fill = document.getElementById('progressFill');
+  if (fill) { fill.style.transition = 'none'; fill.style.width = '0%'; }
+}
+
+// ── Tooltip ──────────────────────────────────────────────────────────────────
+const tooltip = document.getElementById('tooltip');
+const TOOLTIPS = {
+  'box-identity': 'Identity Resolution Engine\nMerges customer IDs across GA4, CRM, POS, SAP into one graph. No data movement. Sub-10ms.',
+  'box-metastore': 'BigLake Metastore\nUnified row/column governance across all engines. One policy → everywhere. GDPR-ready.',
+  'box-catalog': 'Iceberg REST Catalog Federation\nAny engine queries Iceberg tables in-place. Audience segments in <2 min. No reverse-ETL.',
+  'box-streaming': 'High-Throughput Streaming\nTens of GBPS ingest with adaptive compaction. Campaign feedback loops back automatically.',
+  'box-ai': 'Vertex AI + BigQuery ML\nAgent Engine reads live Iceberg data. LTV, churn, propensity on today\'s data — not batch copies.',
+};
+
+Object.entries(TOOLTIPS).forEach(([id, text]) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const parent = el.closest('g') || el;
+  const target = el;
+  target.style.cursor = 'pointer';
+  target.addEventListener('mouseenter', e => {
+    tooltip.textContent = text.replace(/\n/g, ' — ');
+    tooltip.classList.add('visible');
+  });
+  target.addEventListener('mousemove', e => {
+    tooltip.style.left = (e.clientX + 14) + 'px';
+    tooltip.style.top  = (e.clientY - 10) + 'px';
+  });
+  target.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
+});
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+setPhase(0);
+</script>
+</body>
+</html>
