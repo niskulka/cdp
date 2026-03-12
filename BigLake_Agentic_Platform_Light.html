@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BigLake Iceberg — Agentic AI Transformation Platform</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --g-blue:#4285F4;--g-red:#EA4335;--g-yel:#FBBC05;--g-grn:#34A853;--g-pur:#7B2FFF;
+  --bg:#F8FAFE;--bg2:#EEF2FC;--bg3:#FFFFFF;--bg4:#F1F3F4;
+  --border:#DDE3ED;--border2:#C5D0E4;
+  --text:#1A1F36;--dim:#5F6B80;--dim2:#8A9BB5;
+  --shadow:0 2px 12px rgba(66,133,244,0.10);
+  --shadow2:0 4px 20px rgba(66,133,244,0.13);
+}
+body{
+  font-family:'DM Mono','Courier New',monospace;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+  display:flex;flex-direction:column;
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(66,133,244,0.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(66,133,244,0.035) 1px,transparent 1px);
+  background-size:44px 44px;pointer-events:none;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 700px 400px at 15% 10%,rgba(66,133,244,0.05) 0%,transparent 70%),
+    radial-gradient(ellipse 500px 350px at 85% 80%,rgba(123,47,255,0.04) 0%,transparent 70%);
+}
+
+/* HEADER */
+.hdr{
+  position:relative;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 24px;
+  background:rgba(255,255,255,0.97);
+  border-bottom:2px solid transparent;
+  border-image:linear-gradient(90deg,#4285F4,#EA4335,#FBBC05,#34A853) 1;
+  box-shadow:0 2px 14px rgba(66,133,244,0.10);
+  flex-wrap:wrap;gap:10px;
+}
+.hdr-left{display:flex;align-items:center;gap:14px;}
+.g-stripe{display:flex;gap:3px;}
+.g-stripe span{width:6px;height:26px;border-radius:3px;display:block;}
+.hdr-titles h1{
+  font-family:'Trebuchet MS',sans-serif;font-size:14.5px;font-weight:800;
+  letter-spacing:-0.2px;
+  background:linear-gradient(90deg,#4285F4 0%,#34A853 38%,#FBBC05 68%,#EA4335 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hdr-titles p{font-size:10px;color:var(--dim);margin-top:1px;letter-spacing:0.2px;}
+.hdr-badges{display:flex;gap:5px;flex-wrap:wrap;}
+.badge{
+  padding:3px 10px;border-radius:14px;font-size:9.5px;font-weight:700;
+  letter-spacing:0.2px;border:1.5px solid;
+}
+.hdr-clock{font-size:11px;color:var(--dim);font-family:'DM Mono',monospace;
+  padding:5px 11px;background:var(--bg4);border-radius:7px;border:1px solid var(--border);}
+
+/* PHASE NAV */
+.pnav{
+  position:relative;z-index:20;
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+  padding:9px 24px;
+  background:rgba(255,255,255,0.95);
+  border-bottom:1px solid var(--border);
+  box-shadow:0 1px 6px rgba(66,133,244,0.06);
+}
+.pbtn{
+  padding:6px 13px;border-radius:18px;border:1.5px solid var(--border);
+  background:transparent;color:var(--dim);
+  font-family:'DM Mono',monospace;font-size:10.5px;font-weight:500;
+  cursor:pointer;transition:all 0.22s;white-space:nowrap;
+}
+.pbtn:hover{border-color:var(--border2);color:var(--text);background:var(--bg4);}
+.pbtn.on{color:#fff;font-weight:700;border-color:transparent;}
+.play-btn{
+  margin-left:auto;padding:7px 17px;border-radius:18px;border:none;
+  font-family:'DM Mono',monospace;font-size:10.5px;font-weight:700;
+  cursor:pointer;transition:all 0.22s;display:flex;align-items:center;gap:5px;
+  letter-spacing:0.2px;box-shadow:0 2px 10px rgba(66,133,244,0.25);
+}
+
+/* BANNER */
+.banner{
+  position:relative;z-index:10;
+  margin:8px 20px 4px;padding:10px 16px;
+  border-radius:9px;border-left:3px solid;
+  font-size:11.5px;line-height:1.65;
+  transition:all 0.4s;font-family:'DM Mono',monospace;
+  box-shadow:var(--shadow);
+}
+
+/* MAIN */
+.main{
+  position:relative;z-index:1;
+  display:grid;grid-template-columns:1fr 330px;
+  flex:1;min-height:0;overflow:hidden;
+}
+.arch{padding:10px;overflow:auto;}
+.arch svg{width:100%;min-width:1000px;height:auto;display:block;}
+
+/* RIGHT PANEL */
+.rpanel{
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+  background:rgba(255,255,255,0.92);
+}
+.log-wrap{flex:1;overflow-y:auto;padding:12px 12px 6px;}
+.log-title{font-size:9px;font-weight:700;letter-spacing:2px;color:var(--dim2);
+  text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.log-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.entry{display:flex;gap:7px;margin-bottom:8px;animation:fadeUp 0.3s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.edot{width:6px;height:6px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.etext{font-size:10.5px;line-height:1.55;color:var(--dim);font-family:'DM Mono',monospace;}
+.etext strong{color:var(--text);font-weight:700;}
+.log-wrap::-webkit-scrollbar{width:3px;}
+.log-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* METRICS */
+.metrics{border-top:1px solid var(--border);padding:8px 10px;
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;}
+.mcard{background:var(--bg4);border-radius:8px;padding:8px 9px;
+  border:1px solid var(--border);transition:all 0.4s;}
+.mval{font-size:16px;font-weight:800;letter-spacing:-0.5px;font-family:'DM Mono',monospace;}
+.mlbl{font-size:8.5px;color:var(--dim2);margin-top:1px;}
+
+/* STATUS FOOTER */
+.sfooter{border-top:1px solid var(--border);padding:7px 12px;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.stag{padding:2px 8px;border-radius:9px;font-size:8.5px;font-weight:700;letter-spacing:0.2px;}
+.pulse{width:6px;height:6px;border-radius:50%;background:#34A853;
+  animation:pulse 2s ease-in-out infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(52,168,83,0.4);}50%{box-shadow:0 0 0 4px rgba(52,168,83,0);}}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="g-stripe">
+      <span style="background:#4285F4"></span><span style="background:#EA4335"></span>
+      <span style="background:#FBBC05"></span><span style="background:#34A853"></span>
+    </div>
+    <div class="hdr-titles">
+      <h1>BigLake + Apache Iceberg — Agentic AI Transformation Platform</h1>
+      <p>Google Cloud × Accenture Song &nbsp;·&nbsp; Composable Data Platform &nbsp;·&nbsp; Vertex AI ADK + Gemini Enterprise</p>
+    </div>
+  </div>
+  <div class="hdr-badges">
+    <span class="badge" style="color:#4285F4;border-color:rgba(66,133,244,0.35);background:rgba(66,133,244,0.06)">✓ Apache Iceberg V2</span>
+    <span class="badge" style="color:#34A853;border-color:rgba(52,168,83,0.35);background:rgba(52,168,83,0.06)">✓ Vertex AI ADK</span>
+    <span class="badge" style="color:#7B2FFF;border-color:rgba(123,47,255,0.35);background:rgba(123,47,255,0.06)">✓ Gemini Enterprise</span>
+    <span class="badge" style="color:#EA4335;border-color:rgba(234,67,53,0.35);background:rgba(234,67,53,0.06)">GA Now</span>
+  </div>
+  <div class="hdr-clock" id="clock">--:--:--</div>
+</header>
+
+<nav class="pnav" id="pnav">
+  <button class="pbtn on" data-p="0" onclick="go(0)">🌐 Overview</button>
+  <button class="pbtn" data-p="1" onclick="go(1)">1 · External Sources</button>
+  <button class="pbtn" data-p="2" onclick="go(2)">2 · Iceberg Federation</button>
+  <button class="pbtn" data-p="3" onclick="go(3)">3 · Unified Data Layer</button>
+  <button class="pbtn" data-p="4" onclick="go(4)">4 · AI Agents (ADK)</button>
+  <button class="pbtn" data-p="5" onclick="go(5)">5 · Gemini + Activate</button>
+  <button class="pbtn" data-p="6" onclick="go(6)">6 · Data Flywheel</button>
+  <button class="play-btn" id="playBtn" onclick="togglePlay()" style="background:#4285F4;color:#fff;">
+    ▶&nbsp; Run Full Demo
+  </button>
+</nav>
+
+<div class="banner" id="banner" style="border-color:#4285F4;background:rgba(66,133,244,0.04);">
+  <span id="bannerTxt">Click any phase above or hit <strong>Run Full Demo</strong> to watch the animated data journey — 9 external sources → Apache Iceberg Federation → Unified Governance → 5 Vertex AI ADK Agents → Gemini Enterprise + Omnichannel Activation.</span>
+</div>
+
+<div class="main">
+  <div class="arch">
+    <svg id="svg" viewBox="0 0 1140 660" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="fx-card" x="-5%" y="-5%" width="110%" height="120%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(66,133,244,0.12)"/>
+        </filter>
+        <filter id="fx-col" x="-5%" y="-5%" width="110%" height="115%">
+          <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="rgba(66,133,244,0.09)"/>
+        </filter>
+        <filter id="fx-soft" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="2.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+
+        <!-- Column fills -->
+        <linearGradient id="g-src" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#F5F7FC"/>
+        </linearGradient>
+        <linearGradient id="g-ice" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#EEF4FF"/><stop offset="100%" stop-color="#E8F0FE"/>
+        </linearGradient>
+        <linearGradient id="g-udp" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#E8F5E9"/><stop offset="100%" stop-color="#F1F8E9"/>
+        </linearGradient>
+        <linearGradient id="g-agt" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#F3E8FF"/><stop offset="100%" stop-color="#EDE9FE"/>
+        </linearGradient>
+        <linearGradient id="g-gem" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#E8F0FE"/><stop offset="100%" stop-color="#EDE9FE"/>
+        </linearGradient>
+
+        <!-- Header fills -->
+        <linearGradient id="h-blue" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="rgba(66,133,244,0.85)"/><stop offset="100%" stop-color="rgba(66,133,244,0.65)"/>
+        </linearGradient>
+        <linearGradient id="h-green" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="rgba(52,168,83,0.85)"/><stop offset="100%" stop-color="rgba(52,168,83,0.65)"/>
+        </linearGradient>
+        <linearGradient id="h-purple" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="rgba(123,47,255,0.85)"/><stop offset="100%" stop-color="rgba(123,47,255,0.65)"/>
+        </linearGradient>
+        <linearGradient id="h-gemini" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="rgba(66,133,244,0.85)"/><stop offset="100%" stop-color="rgba(123,47,255,0.70)"/>
+        </linearGradient>
+
+        <!-- Arrows -->
+        <marker id="arr-b" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto">
+          <polygon points="0,0 7,2.5 0,5" fill="#4285F4" opacity="0.8"/>
+        </marker>
+        <marker id="arr-g" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto">
+          <polygon points="0,0 7,2.5 0,5" fill="#34A853" opacity="0.8"/>
+        </marker>
+        <marker id="arr-y" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto">
+          <polygon points="0,0 7,2.5 0,5" fill="#FBBC05" opacity="0.8"/>
+        </marker>
+        <marker id="arr-p" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto">
+          <polygon points="0,0 7,2.5 0,5" fill="#7B2FFF" opacity="0.8"/>
+        </marker>
+        <marker id="arr-r" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto">
+          <polygon points="0,0 7,2.5 0,5" fill="#EA4335" opacity="0.8"/>
+        </marker>
+      </defs>
+
+      <!-- ══ COL 1: EXTERNAL SOURCES ══ -->
+      <g id="c-src">
+        <rect x="6" y="8" width="170" height="646" rx="12" fill="url(#g-src)" stroke="#DDE3ED" stroke-width="1.5" filter="url(#fx-col)"/>
+        <rect x="14" y="16" width="154" height="23" rx="7" fill="url(#h-blue)"/>
+        <text x="91" y="32" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700" font-family="DM Mono,monospace" letter-spacing="1.2">EXTERNAL SOURCES</text>
+
+        <!-- Databricks -->
+        <rect id="s-db" x="14" y="48" width="154" height="52" rx="9" fill="#fff" stroke="rgba(255,107,53,0.3)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="34" cy="74" r="10" fill="rgba(255,107,53,0.12)"/>
+        <text x="34" y="79" text-anchor="middle" fill="#FF6B35" font-size="12">⬡</text>
+        <text x="54" y="69" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Databricks</text>
+        <text x="54" y="82" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Delta Lake · REST Catalog</text>
+        <rect x="136" y="56" width="26" height="12" rx="4" fill="rgba(255,107,53,0.15)"/>
+        <text x="149" y="65" text-anchor="middle" fill="#FF6B35" font-size="7.5" font-weight="700">REST</text>
+
+        <!-- Snowflake -->
+        <rect id="s-sf" x="14" y="109" width="154" height="52" rx="9" fill="#fff" stroke="rgba(41,181,232,0.3)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="34" cy="135" r="10" fill="rgba(41,181,232,0.12)"/>
+        <text x="34" y="140" text-anchor="middle" fill="#29B5E8" font-size="12">❄</text>
+        <text x="54" y="130" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Snowflake</text>
+        <text x="54" y="143" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Iceberg External Tables</text>
+        <rect x="136" y="117" width="26" height="12" rx="4" fill="rgba(41,181,232,0.15)"/>
+        <text x="149" y="126" text-anchor="middle" fill="#29B5E8" font-size="7.5" font-weight="700">REST</text>
+
+        <!-- Salesforce -->
+        <rect id="s-crm" x="14" y="170" width="154" height="52" rx="9" fill="#fff" stroke="rgba(0,161,224,0.3)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="34" cy="196" r="10" fill="rgba(0,161,224,0.12)"/>
+        <text x="34" y="201" text-anchor="middle" fill="#00A1E0" font-size="12">☁</text>
+        <text x="54" y="191" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Salesforce</text>
+        <text x="54" y="204" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Zero-copy SaaS connector</text>
+        <rect x="136" y="178" width="26" height="12" rx="4" fill="rgba(0,161,224,0.15)"/>
+        <text x="149" y="187" text-anchor="middle" fill="#00A1E0" font-size="7.5" font-weight="700">GA</text>
+
+        <!-- SAP -->
+        <rect id="s-sap" x="14" y="231" width="154" height="52" rx="9" fill="#fff" stroke="rgba(0,114,198,0.3)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="34" cy="257" r="10" fill="rgba(0,114,198,0.12)"/>
+        <text x="34" y="262" text-anchor="middle" fill="#0072C6" font-size="12">◈</text>
+        <text x="54" y="252" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">SAP ERP / HANA</text>
+        <text x="54" y="265" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Zero-copy SaaS connector</text>
+        <rect x="136" y="239" width="26" height="12" rx="4" fill="rgba(0,114,198,0.15)"/>
+        <text x="149" y="248" text-anchor="middle" fill="#0072C6" font-size="7.5" font-weight="700">GA</text>
+
+        <!-- Oracle -->
+        <rect id="s-ora" x="14" y="292" width="154" height="52" rx="9" fill="#fff" stroke="rgba(234,67,53,0.3)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="34" cy="318" r="10" fill="rgba(234,67,53,0.12)"/>
+        <text x="34" y="323" text-anchor="middle" fill="#EA4335" font-size="12">◉</text>
+        <text x="54" y="313" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Oracle Cloud</text>
+        <text x="54" y="326" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Cross-cloud interconnect</text>
+        <rect x="136" y="300" width="26" height="12" rx="4" fill="rgba(234,67,53,0.15)"/>
+        <text x="149" y="309" text-anchor="middle" fill="#EA4335" font-size="7.5" font-weight="700">GA</text>
+
+        <!-- ServiceNow -->
+        <rect id="s-svc" x="14" y="353" width="154" height="52" rx="9" fill="#fff" stroke="rgba(98,216,78,0.3)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="34" cy="379" r="10" fill="rgba(98,216,78,0.12)"/>
+        <text x="34" y="384" text-anchor="middle" fill="#62D84E" font-size="12">⚙</text>
+        <text x="54" y="374" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">ServiceNow</text>
+        <text x="54" y="387" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Zero-copy SaaS connector</text>
+        <rect x="136" y="361" width="26" height="12" rx="4" fill="rgba(98,216,78,0.15)"/>
+        <text x="149" y="370" text-anchor="middle" fill="#62D84E" font-size="7.5" font-weight="700">GA</text>
+
+        <!-- AWS -->
+        <rect id="s-aws" x="14" y="414" width="154" height="52" rx="9" fill="#fff" stroke="rgba(255,153,0,0.3)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="34" cy="440" r="10" fill="rgba(255,153,0,0.12)"/>
+        <text x="34" y="445" text-anchor="middle" fill="#FF9900" font-size="12">▲</text>
+        <text x="54" y="435" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">AWS S3 / Azure ADLS</text>
+        <text x="54" y="448" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Cross-cloud data access</text>
+        <rect x="136" y="422" width="26" height="12" rx="4" fill="rgba(255,153,0,0.15)"/>
+        <text x="149" y="431" text-anchor="middle" fill="#FF9900" font-size="7.5" font-weight="700">GA</text>
+
+        <!-- Pub/Sub -->
+        <rect id="s-stm" x="14" y="475" width="154" height="52" rx="9" fill="#fff" stroke="rgba(251,188,5,0.4)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="34" cy="501" r="10" fill="rgba(251,188,5,0.12)"/>
+        <text x="34" y="506" text-anchor="middle" fill="#FBBC05" font-size="12">⚡</text>
+        <text x="54" y="496" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Pub/Sub · Kafka</text>
+        <text x="54" y="509" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Real-time event streaming</text>
+        <rect x="136" y="483" width="30" height="12" rx="4" fill="rgba(251,188,5,0.15)"/>
+        <text x="151" y="492" text-anchor="middle" fill="#FBBC05" font-size="7.5" font-weight="700">LIVE</text>
+
+        <!-- GA4 -->
+        <rect id="s-ga4" x="14" y="536" width="154" height="52" rx="9" fill="#fff" stroke="rgba(66,133,244,0.3)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="34" cy="562" r="10" fill="rgba(66,133,244,0.12)"/>
+        <text x="34" y="567" text-anchor="middle" fill="#4285F4" font-size="12">📊</text>
+        <text x="54" y="557" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">GA4 · Google Ads</text>
+        <text x="54" y="570" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">First-party signals · Consent</text>
+        <rect x="136" y="544" width="26" height="12" rx="4" fill="rgba(66,133,244,0.15)"/>
+        <text x="149" y="553" text-anchor="middle" fill="#4285F4" font-size="7.5" font-weight="700">1P</text>
+      </g>
+
+      <!-- ══ COL 2: APACHE ICEBERG + BIGLAKE ══ -->
+      <g id="c-ice">
+        <rect x="194" y="8" width="212" height="646" rx="12" fill="url(#g-ice)" stroke="rgba(66,133,244,0.30)" stroke-width="1.5" filter="url(#fx-col)"/>
+        <rect x="202" y="16" width="196" height="23" rx="7" fill="url(#h-blue)"/>
+        <text x="300" y="32" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700" font-family="DM Mono,monospace" letter-spacing="0.8">APACHE ICEBERG + BIGLAKE</text>
+
+        <!-- REST Catalog Federation -->
+        <rect x="202" y="48" width="196" height="88" rx="10" fill="#fff" stroke="rgba(66,133,244,0.40)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="300" y="70" text-anchor="middle" fill="#4285F4" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">📡  Iceberg REST Catalog</text>
+        <text x="300" y="84" text-anchor="middle" fill="#5F6B80" font-size="9" font-family="DM Mono,monospace">Federation Hub</text>
+        <rect x="210" y="92" width="82" height="11" rx="3" fill="rgba(66,133,244,0.10)"/>
+        <text x="251" y="101" text-anchor="middle" fill="#4285F4" font-size="7.5" font-weight="600">Databricks · Snowflake</text>
+        <rect x="298" y="92" width="92" height="11" rx="3" fill="rgba(52,168,83,0.10)"/>
+        <text x="344" y="101" text-anchor="middle" fill="#34A853" font-size="7.5" font-weight="600">AWS Glue · Azure · Any</text>
+        <text x="300" y="122" text-anchor="middle" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Preview Apr '26 → GA Q4 '26</text>
+
+        <!-- BigLake Iceberg Tables -->
+        <rect x="202" y="147" width="196" height="108" rx="10" fill="#fff" stroke="rgba(52,168,83,0.40)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="300" y="170" text-anchor="middle" fill="#34A853" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">📊  BigLake Iceberg Tables</text>
+        <text x="300" y="184" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Open Format V2 · Zero-copy reads</text>
+        <rect x="213" y="194" width="172" height="8" rx="3" fill="rgba(66,133,244,0.20)"/>
+        <rect x="213" y="206" width="172" height="8" rx="3" fill="rgba(52,168,83,0.18)"/>
+        <rect x="213" y="218" width="172" height="8" rx="3" fill="rgba(251,188,5,0.15)"/>
+        <text x="300" y="244" text-anchor="middle" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Adaptive compaction · GC · Clustering</text>
+
+        <!-- Cross-Cloud Interconnect -->
+        <rect x="202" y="266" width="196" height="76" rx="10" fill="#fff" stroke="rgba(234,67,53,0.35)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="300" y="289" text-anchor="middle" fill="#EA4335" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">🔗  Cross-Cloud Interconnect</text>
+        <text x="300" y="304" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">GA · 10 Gbps dedicated links</text>
+        <text x="300" y="318" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">AWS ↔ GCP · Azure ↔ GCP</text>
+        <rect x="213" y="327" width="80" height="9" rx="3" fill="rgba(234,67,53,0.10)"/>
+        <text x="253" y="334.5" text-anchor="middle" fill="#EA4335" font-size="7" font-weight="700">Generally Available</text>
+
+        <!-- Intelligent Caching -->
+        <rect x="202" y="353" width="196" height="76" rx="10" fill="#fff" stroke="rgba(251,188,5,0.45)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="300" y="376" text-anchor="middle" fill="#FBBC05" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">⚡  Intelligent Cross-Cloud Cache</text>
+        <text x="300" y="391" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Sub-10ms · Tens of GBPS</text>
+        <text x="300" y="405" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Preview Apr '26 → Broadly Q2 '26</text>
+        <rect x="213" y="414" width="80" height="9" rx="3" fill="rgba(251,188,5,0.12)"/>
+        <text x="253" y="421.5" text-anchor="middle" fill="#FBBC05" font-size="7" font-weight="700">Preview Apr 2026</text>
+
+        <!-- High-Throughput Streaming -->
+        <rect x="202" y="440" width="196" height="76" rx="10" fill="#fff" stroke="rgba(123,47,255,0.30)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="300" y="463" text-anchor="middle" fill="#7B2FFF" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">🌊  High-Throughput Streaming</text>
+        <text x="300" y="478" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Pub/Sub → Iceberg write path</text>
+        <text x="300" y="492" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Row-level updates · 8ms p99</text>
+        <rect x="213" y="501" width="80" height="9" rx="3" fill="rgba(123,47,255,0.10)"/>
+        <text x="253" y="508.5" text-anchor="middle" fill="#7B2FFF" font-size="7" font-weight="700">Generally Available</text>
+
+        <!-- Stats row -->
+        <rect x="202" y="528" width="196" height="52" rx="9" fill="#fff" stroke="rgba(66,133,244,0.15)" stroke-width="1"/>
+        <text x="248" y="552" text-anchor="middle" fill="#4285F4" font-size="15" font-weight="800" font-family="DM Mono,monospace">0</text>
+        <text x="248" y="567" text-anchor="middle" fill="#8A9BB5" font-size="7.5">copies</text>
+        <text x="300" y="552" text-anchor="middle" fill="#34A853" font-size="15" font-weight="800" font-family="DM Mono,monospace">&lt;10ms</text>
+        <text x="300" y="567" text-anchor="middle" fill="#8A9BB5" font-size="7.5">latency</text>
+        <text x="358" y="552" text-anchor="middle" fill="#FBBC05" font-size="15" font-weight="800" font-family="DM Mono,monospace">100%</text>
+        <text x="358" y="567" text-anchor="middle" fill="#8A9BB5" font-size="7.5">governed</text>
+
+        <text x="300" y="600" text-anchor="middle" fill="#4285F4" font-size="9.5" font-weight="700" font-family="DM Mono,monospace">BigQuery · Vertex AI · Dataflow</text>
+        <text x="300" y="616" text-anchor="middle" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Query-in-place on live Iceberg</text>
+      </g>
+
+      <!-- ══ COL 3: UNIFIED DATA PLATFORM ══ -->
+      <g id="c-udp">
+        <rect x="428" y="8" width="212" height="646" rx="12" fill="url(#g-udp)" stroke="rgba(52,168,83,0.28)" stroke-width="1.5" filter="url(#fx-col)"/>
+        <rect x="436" y="16" width="196" height="23" rx="7" fill="url(#h-green)"/>
+        <text x="534" y="32" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700" font-family="DM Mono,monospace" letter-spacing="0.8">UNIFIED DATA PLATFORM</text>
+
+        <rect x="436" y="48" width="196" height="88" rx="10" fill="#fff" stroke="rgba(52,168,83,0.40)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="534" y="70" text-anchor="middle" fill="#34A853" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">🔗  Identity Resolution</text>
+        <text x="534" y="84" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">500M+ identities · Cross-source</text>
+        <text x="534" y="98" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Probabilistic + Deterministic</text>
+        <text x="534" y="124" text-anchor="middle" fill="#34A853" font-size="9" font-weight="600" font-family="DM Mono,monospace">✓ Real-time · No duplication</text>
+
+        <rect x="436" y="148" width="196" height="88" rx="10" fill="#fff" stroke="rgba(66,133,244,0.35)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="534" y="170" text-anchor="middle" fill="#4285F4" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">🛡  BigLake Metastore</text>
+        <text x="534" y="184" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Row · Column · Tag governance</text>
+        <text x="534" y="198" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">GDPR · CCPA · RBAC · ABAC</text>
+        <text x="534" y="224" text-anchor="middle" fill="#4285F4" font-size="9" font-weight="600" font-family="DM Mono,monospace">✓ Any engine · Any cloud</text>
+
+        <rect x="436" y="248" width="196" height="76" rx="10" fill="#fff" stroke="rgba(251,188,5,0.40)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="534" y="270" text-anchor="middle" fill="#FBBC05" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">✦  Data Quality Engine</text>
+        <text x="534" y="284" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Freshness · Completeness · SLAs</text>
+        <text x="534" y="312" text-anchor="middle" fill="#FBBC05" font-size="9" font-weight="600" font-family="DM Mono,monospace">99.94% completeness · Auto-fix</text>
+
+        <rect x="436" y="336" width="196" height="88" rx="10" fill="#fff" stroke="rgba(123,47,255,0.30)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="534" y="358" text-anchor="middle" fill="#7B2FFF" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">👤  Customer 360°</text>
+        <text x="534" y="372" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Behavioral · Transactional · Intent</text>
+        <text x="534" y="386" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Predictive signals · Scoring</text>
+        <text x="534" y="412" text-anchor="middle" fill="#7B2FFF" font-size="9" font-weight="600" font-family="DM Mono,monospace">✓ &lt;2 min refresh · 0 silos</text>
+
+        <rect x="436" y="436" width="196" height="76" rx="10" fill="#fff" stroke="rgba(234,67,53,0.30)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="534" y="458" text-anchor="middle" fill="#EA4335" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">🎯  AI Segment Engine</text>
+        <text x="534" y="472" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">2,400+ audiences · &lt;2 min rebuild</text>
+        <text x="534" y="500" text-anchor="middle" fill="#EA4335" font-size="9" font-weight="600" font-family="DM Mono,monospace">500M profiles · Lookalike</text>
+
+        <rect x="436" y="524" width="196" height="52" rx="9" fill="#fff" stroke="rgba(52,168,83,0.15)" stroke-width="1"/>
+        <text x="478" y="548" text-anchor="middle" fill="#34A853" font-size="15" font-weight="800" font-family="DM Mono,monospace">0</text>
+        <text x="478" y="563" text-anchor="middle" fill="#8A9BB5" font-size="7.5">copies</text>
+        <text x="534" y="548" text-anchor="middle" fill="#4285F4" font-size="15" font-weight="800" font-family="DM Mono,monospace">&lt;10ms</text>
+        <text x="534" y="563" text-anchor="middle" fill="#8A9BB5" font-size="7.5">latency</text>
+        <text x="590" y="548" text-anchor="middle" fill="#FBBC05" font-size="15" font-weight="800" font-family="DM Mono,monospace">100%</text>
+        <text x="590" y="563" text-anchor="middle" fill="#8A9BB5" font-size="7.5">governed</text>
+
+        <text x="534" y="598" text-anchor="middle" fill="#4285F4" font-size="9.5" font-weight="700" font-family="DM Mono,monospace">✦ BigQuery  ·  Vertex AI  ·  Dataflow</text>
+        <text x="534" y="614" text-anchor="middle" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Query-in-place on live Iceberg data</text>
+      </g>
+
+      <!-- ══ COL 4: VERTEX AI ADK AGENTS ══ -->
+      <g id="c-agt">
+        <rect x="662" y="8" width="212" height="646" rx="12" fill="url(#g-agt)" stroke="rgba(123,47,255,0.28)" stroke-width="1.5" filter="url(#fx-col)"/>
+        <rect x="670" y="16" width="196" height="23" rx="7" fill="url(#h-purple)"/>
+        <text x="768" y="32" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700" font-family="DM Mono,monospace" letter-spacing="0.8">VERTEX AI ADK — AGENTS</text>
+
+        <!-- Agent cards -->
+        <rect id="ag1" x="670" y="48" width="196" height="78" rx="10" fill="#fff" stroke="rgba(66,133,244,0.35)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="693" cy="74" r="13" fill="rgba(66,133,244,0.12)"/>
+        <text x="693" y="79" text-anchor="middle" fill="#4285F4" font-size="14">🤖</text>
+        <text x="714" y="68" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Data Orchestrator</text>
+        <text x="714" y="81" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Multi-source query planning</text>
+        <text x="714" y="93" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Pipeline coordination · 12ms</text>
+        <rect x="670" y="114" width="196" height="5" rx="2" fill="#EEF2FC"/>
+        <rect class="pbar" id="pb1" x="670" y="114" width="0" height="5" rx="2" fill="#4285F4"/>
+
+        <rect id="ag2" x="670" y="136" width="196" height="78" rx="10" fill="#fff" stroke="rgba(52,168,83,0.35)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="693" cy="162" r="13" fill="rgba(52,168,83,0.12)"/>
+        <text x="693" y="167" text-anchor="middle" fill="#34A853" font-size="14">🧠</text>
+        <text x="714" y="156" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Customer Intelligence</text>
+        <text x="714" y="169" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">LTV · Churn · Propensity</text>
+        <text x="714" y="181" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Live Iceberg reads</text>
+        <rect x="670" y="202" width="196" height="5" rx="2" fill="#E8F5E9"/>
+        <rect class="pbar" id="pb2" x="670" y="202" width="0" height="5" rx="2" fill="#34A853"/>
+
+        <rect id="ag3" x="670" y="224" width="196" height="78" rx="10" fill="#fff" stroke="rgba(251,188,5,0.45)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="693" cy="250" r="13" fill="rgba(251,188,5,0.12)"/>
+        <text x="693" y="255" text-anchor="middle" fill="#FBBC05" font-size="14">🎯</text>
+        <text x="714" y="244" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Campaign Agent</text>
+        <text x="714" y="257" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Real-time segment builder</text>
+        <text x="714" y="269" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Audience refresh &lt;2 min</text>
+        <rect x="670" y="290" width="196" height="5" rx="2" fill="#FFF8E1"/>
+        <rect class="pbar" id="pb3" x="670" y="290" width="0" height="5" rx="2" fill="#FBBC05"/>
+
+        <rect id="ag4" x="670" y="312" width="196" height="78" rx="10" fill="#fff" stroke="rgba(234,67,53,0.30)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="693" cy="338" r="13" fill="rgba(234,67,53,0.12)"/>
+        <text x="693" y="343" text-anchor="middle" fill="#EA4335" font-size="14">💡</text>
+        <text x="714" y="332" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Insight Agent</text>
+        <text x="714" y="345" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">NL → BigQuery SQL gen</text>
+        <text x="714" y="357" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Automated insight delivery</text>
+        <rect x="670" y="378" width="196" height="5" rx="2" fill="#FDE8E8"/>
+        <rect class="pbar" id="pb4" x="670" y="378" width="0" height="5" rx="2" fill="#EA4335"/>
+
+        <rect id="ag5" x="670" y="400" width="196" height="78" rx="10" fill="#fff" stroke="rgba(123,47,255,0.30)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <circle cx="693" cy="426" r="13" fill="rgba(123,47,255,0.12)"/>
+        <text x="693" y="431" text-anchor="middle" fill="#7B2FFF" font-size="14">🔮</text>
+        <text x="714" y="420" fill="#1A1F36" font-size="10" font-weight="700" font-family="DM Mono,monospace">Prediction Agent</text>
+        <text x="714" y="433" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Next-best-action engine</text>
+        <text x="714" y="445" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Vertex AI custom models</text>
+        <rect x="670" y="466" width="196" height="5" rx="2" fill="#F3E8FF"/>
+        <rect class="pbar" id="pb5" x="670" y="466" width="0" height="5" rx="2" fill="#7B2FFF"/>
+
+        <rect x="670" y="482" width="196" height="50" rx="9" fill="#fff" stroke="rgba(123,47,255,0.20)" stroke-width="1"/>
+        <text x="768" y="500" text-anchor="middle" fill="#7B2FFF" font-size="10" font-weight="700" font-family="DM Mono,monospace">Vertex AI Agent Dev Kit</text>
+        <text x="768" y="514" text-anchor="middle" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Multi-agent · Memory · Tools · Grounded</text>
+
+        <!-- Thinking ring -->
+        <circle id="think-ring" cx="768" cy="590" r="26" fill="none"
+          stroke="rgba(123,47,255,0.20)" stroke-width="2" stroke-dasharray="7 4"/>
+        <circle cx="768" cy="590" r="18" fill="rgba(123,47,255,0.08)"/>
+        <text x="768" y="595" text-anchor="middle" fill="#7B2FFF" font-size="13">⚙</text>
+        <text x="768" y="626" text-anchor="middle" fill="#8A9BB5" font-size="8" font-family="DM Mono,monospace">Agent Runtime</text>
+      </g>
+
+      <!-- ══ COL 5: GEMINI + ACTIVATION ══ -->
+      <g id="c-gem">
+        <rect x="896" y="8" width="238" height="646" rx="12" fill="url(#g-gem)" stroke="rgba(66,133,244,0.28)" stroke-width="1.5" filter="url(#fx-col)"/>
+        <rect x="904" y="16" width="222" height="23" rx="7" fill="url(#h-gemini)"/>
+        <text x="1015" y="32" text-anchor="middle" fill="#fff" font-size="8.5" font-weight="700" font-family="DM Mono,monospace" letter-spacing="0.8">GEMINI + ACTIVATION LAYER</text>
+
+        <!-- Gemini Enterprise -->
+        <rect id="gm-ent" x="904" y="48" width="222" height="106" rx="12" fill="#fff" stroke="rgba(66,133,244,0.45)" stroke-width="2" filter="url(#fx-card)"/>
+        <circle cx="928" cy="92" r="17" fill="rgba(66,133,244,0.12)"/>
+        <text x="928" y="98" text-anchor="middle" fill="#4285F4" font-size="18">✦</text>
+        <text x="958" y="66" fill="#1A1F36" font-size="11.5" font-weight="800" font-family="DM Mono,monospace">Gemini Enterprise</text>
+        <text x="958" y="80" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Advanced reasoning · RAG</text>
+        <text x="958" y="93" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Grounded on live BigLake data</text>
+        <text x="958" y="106" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Multimodal · 1M ctx window</text>
+        <rect x="904" y="140" width="222" height="7" rx="3" fill="#EEF4FF"/>
+        <rect id="gb1" x="904" y="140" width="0" height="7" rx="3" fill="rgba(66,133,244,0.5)"/>
+        <text x="1015" y="147" text-anchor="middle" fill="rgba(66,133,244,0.5)" font-size="7" font-weight="700">ENTERPRISE INTELLIGENCE</text>
+
+        <!-- Gemini CX -->
+        <rect id="gm-cx" x="904" y="166" width="222" height="106" rx="12" fill="#fff" stroke="rgba(52,168,83,0.40)" stroke-width="2" filter="url(#fx-card)"/>
+        <circle cx="928" cy="210" r="17" fill="rgba(52,168,83,0.12)"/>
+        <text x="928" y="216" text-anchor="middle" fill="#34A853" font-size="18">💬</text>
+        <text x="958" y="184" fill="#1A1F36" font-size="11.5" font-weight="800" font-family="DM Mono,monospace">Gemini Enterprise CX</text>
+        <text x="958" y="198" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Customer Experience AI</text>
+        <text x="958" y="211" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">CCAI · Contact Center AI</text>
+        <text x="958" y="224" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Personalized · 500M scale</text>
+        <rect x="904" y="258" width="222" height="7" rx="3" fill="#E8F5E9"/>
+        <rect id="gb2" x="904" y="258" width="0" height="7" rx="3" fill="rgba(52,168,83,0.5)"/>
+        <text x="1015" y="265" text-anchor="middle" fill="rgba(52,168,83,0.5)" font-size="7" font-weight="700">CUSTOMER EXPERIENCE</text>
+
+        <!-- Custom Apps -->
+        <rect id="gm-app" x="904" y="286" width="222" height="84" rx="12" fill="#fff" stroke="rgba(251,188,5,0.40)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="1015" y="310" text-anchor="middle" fill="#FBBC05" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">🖥  Custom AI Applications</text>
+        <text x="1015" y="325" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Looker · Data Studio · Custom APIs</text>
+        <text x="1015" y="339" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Embedded Gemini · Agent UIs</text>
+        <text x="1015" y="360" text-anchor="middle" fill="#FBBC05" font-size="9" font-weight="600" font-family="DM Mono,monospace">✓ Bring your own UI skin</text>
+
+        <!-- Omnichannel -->
+        <rect id="gm-act" x="904" y="382" width="222" height="112" rx="12" fill="#fff" stroke="rgba(234,67,53,0.30)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="1015" y="405" text-anchor="middle" fill="#EA4335" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">📤  Omnichannel Activation</text>
+        <rect x="912" y="413" width="58" height="13" rx="4" fill="rgba(66,133,244,0.10)"/>
+        <text x="941" y="422.5" text-anchor="middle" fill="#4285F4" font-size="7.5" font-weight="600">📱 Paid Media</text>
+        <rect x="978" y="413" width="58" height="13" rx="4" fill="rgba(52,168,83,0.10)"/>
+        <text x="1007" y="422.5" text-anchor="middle" fill="#34A853" font-size="7.5" font-weight="600">✉ Email/SMS</text>
+        <rect x="1044" y="413" width="74" height="13" rx="4" fill="rgba(234,67,53,0.10)"/>
+        <text x="1081" y="422.5" text-anchor="middle" fill="#EA4335" font-size="7.5" font-weight="600">🔔 Push/In-App</text>
+        <rect x="912" y="432" width="58" height="13" rx="4" fill="rgba(251,188,5,0.10)"/>
+        <text x="941" y="441.5" text-anchor="middle" fill="#FBBC05" font-size="7.5" font-weight="600">🗺 Journey</text>
+        <rect x="978" y="432" width="58" height="13" rx="4" fill="rgba(123,47,255,0.10)"/>
+        <text x="1007" y="441.5" text-anchor="middle" fill="#7B2FFF" font-size="7.5" font-weight="600">💬 Chatbot</text>
+        <rect x="1044" y="432" width="74" height="13" rx="4" fill="rgba(66,133,244,0.06)"/>
+        <text x="1081" y="441.5" text-anchor="middle" fill="#8A9BB5" font-size="7.5" font-weight="600">🌐 Web/Kiosk</text>
+        <text x="1015" y="463" text-anchor="middle" fill="#5F6B80" font-size="8.5" font-family="DM Mono,monospace">Real-time personalized at scale</text>
+        <text x="1015" y="480" text-anchor="middle" fill="#EA4335" font-size="9" font-weight="600" font-family="DM Mono,monospace">+8–10% conversion · &lt;2 min audience</text>
+
+        <!-- KPIs -->
+        <rect x="904" y="506" width="222" height="78" rx="12" fill="#fff" stroke="rgba(123,47,255,0.22)" stroke-width="1.5" filter="url(#fx-card)"/>
+        <text x="1015" y="527" text-anchor="middle" fill="#7B2FFF" font-size="10.5" font-weight="700" font-family="DM Mono,monospace">📈  Proven Outcomes</text>
+        <rect x="912" y="534" width="96" height="40" rx="7" fill="rgba(52,168,83,0.08)"/>
+        <text x="960" y="551" text-anchor="middle" fill="#34A853" font-size="14" font-weight="800">+14%</text>
+        <text x="960" y="566" text-anchor="middle" fill="#8A9BB5" font-size="7.5">Customer LTV</text>
+        <rect x="1016" y="534" width="102" height="40" rx="7" fill="rgba(66,133,244,0.08)"/>
+        <text x="1067" y="551" text-anchor="middle" fill="#4285F4" font-size="14" font-weight="800">+25%</text>
+        <text x="1067" y="566" text-anchor="middle" fill="#8A9BB5" font-size="7.5">Acquisition Eff.</text>
+
+        <text x="1015" y="607" text-anchor="middle" fill="#8A9BB5" font-size="8.5" font-family="DM Mono,monospace">🔄 Signals → BigLake → Better Models</text>
+        <text x="1015" y="624" text-anchor="middle" fill="#7B2FFF" font-size="9" font-weight="600" font-family="DM Mono,monospace">Self-improving Data Flywheel</text>
+      </g>
+
+      <!-- CONNECTIONS -->
+      <g id="connections">
+        <path id="f-s1" d="M168,74 C182,74 188,96 194,96" fill="none" stroke="#FF6B35" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-b)" opacity="0.15"/>
+        <path id="f-s2" d="M168,135 C182,135 188,152 194,152" fill="none" stroke="#29B5E8" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-b)" opacity="0.15"/>
+        <path id="f-s3" d="M168,196 C182,196 188,198 194,198" fill="none" stroke="#00A1E0" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-g)" opacity="0.15"/>
+        <path id="f-s4" d="M168,257 C182,257 188,256 194,256" fill="none" stroke="#0072C6" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-g)" opacity="0.15"/>
+        <path id="f-s5" d="M168,318 C182,318 188,305 194,305" fill="none" stroke="#EA4335" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-r)" opacity="0.15"/>
+        <path id="f-s6" d="M168,379 C182,379 188,370 194,368" fill="none" stroke="#62D84E" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-g)" opacity="0.15"/>
+        <path id="f-s7" d="M168,440 C182,440 188,448 194,456" fill="none" stroke="#FF9900" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-y)" opacity="0.15"/>
+        <path id="f-s8" d="M168,501 C182,501 188,482 194,480" fill="none" stroke="#FBBC05" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-y)" opacity="0.15"/>
+        <path id="f-s9" d="M168,562 C182,562 188,528 194,525" fill="none" stroke="#4285F4" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-b)" opacity="0.15"/>
+
+        <path id="f-i1" d="M406,96 C418,96 420,92 428,92" fill="none" stroke="#4285F4" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-g)" opacity="0.15"/>
+        <path id="f-i2" d="M406,200 C418,200 420,200 428,200" fill="none" stroke="#34A853" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-g)" opacity="0.15"/>
+        <path id="f-i3" d="M406,305 C418,305 420,290 428,290" fill="none" stroke="#EA4335" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-y)" opacity="0.15"/>
+        <path id="f-i4" d="M406,393 C418,393 420,390 428,388" fill="none" stroke="#FBBC05" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-y)" opacity="0.15"/>
+        <path id="f-i5" d="M406,480 C418,480 420,478 428,475" fill="none" stroke="#A67FFF" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-p)" opacity="0.15"/>
+
+        <path id="f-u1" d="M640,92 C652,92 654,87 662,87" fill="none" stroke="#4285F4" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-p)" opacity="0.15"/>
+        <path id="f-u2" d="M640,192 C652,192 654,172 662,172" fill="none" stroke="#34A853" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-p)" opacity="0.15"/>
+        <path id="f-u3" d="M640,290 C652,290 654,262 662,262" fill="none" stroke="#FBBC05" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-p)" opacity="0.15"/>
+        <path id="f-u4" d="M640,388 C652,388 654,352 662,350" fill="none" stroke="#EA4335" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-p)" opacity="0.15"/>
+        <path id="f-u5" d="M640,475 C652,475 654,440 662,438" fill="none" stroke="#A67FFF" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-p)" opacity="0.15"/>
+
+        <path id="f-a1" d="M874,87 C886,87 888,100 896,100" fill="none" stroke="#4285F4" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-b)" opacity="0.15"/>
+        <path id="f-a2" d="M874,172 C886,172 888,218 896,218" fill="none" stroke="#34A853" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-g)" opacity="0.15"/>
+        <path id="f-a3" d="M874,262 C886,262 888,330 896,330" fill="none" stroke="#FBBC05" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-y)" opacity="0.15"/>
+        <path id="f-a4" d="M874,350 C886,350 888,440 896,440" fill="none" stroke="#EA4335" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-r)" opacity="0.15"/>
+        <path id="f-a5" d="M874,438 C886,438 888,545 896,546" fill="none" stroke="#A67FFF" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-p)" opacity="0.15"/>
+
+        <path id="f-fw" d="M1015,584 Q1015,650 768,650 Q534,650 300,650 Q194,650 194,588"
+          fill="none" stroke="#EA4335" stroke-width="1.5" stroke-dasharray="8 4"
+          marker-end="url(#arr-r)" opacity="0.08"/>
+      </g>
+      <g id="ptcls"></g>
+    </svg>
+  </div>
+
+  <div class="rpanel">
+    <div class="log-wrap" id="logWrap">
+      <div class="log-title">⚡ Live Agent Activity</div>
+      <div id="logBody">
+        <div class="entry">
+          <div class="edot" style="background:#4285F4"></div>
+          <div class="etext">System initialized. <strong>9 data sources</strong> ready. <strong>5 AI agents</strong> on standby. Hit <strong>Run Full Demo</strong> to begin.</div>
+        </div>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="mcard" style="border-color:rgba(66,133,244,0.25)">
+        <div class="mval" style="color:#4285F4" id="m-src">9</div>
+        <div class="mlbl">Sources Connected</div>
+      </div>
+      <div class="mcard" style="border-color:rgba(52,168,83,0.25)">
+        <div class="mval" style="color:#34A853" id="m-rps">—</div>
+        <div class="mlbl">Records / sec</div>
+      </div>
+      <div class="mcard" style="border-color:rgba(251,188,5,0.35)">
+        <div class="mval" style="color:#FBBC05" id="m-lat">—</div>
+        <div class="mlbl">Query Latency</div>
+      </div>
+      <div class="mcard" style="border-color:rgba(123,47,255,0.25)">
+        <div class="mval" style="color:#7B2FFF" id="m-agt">0/5</div>
+        <div class="mlbl">Agents Active</div>
+      </div>
+      <div class="mcard" style="border-color:rgba(234,67,53,0.25)">
+        <div class="mval" style="color:#EA4335" id="m-prf">—</div>
+        <div class="mlbl">Profiles Unified</div>
+      </div>
+      <div class="mcard" style="border-color:rgba(52,168,83,0.25)">
+        <div class="mval" style="color:#34A853" id="m-seg">—</div>
+        <div class="mlbl">Segments Live</div>
+      </div>
+    </div>
+    <div class="sfooter">
+      <div class="pulse"></div>
+      <span class="stag" style="background:rgba(66,133,244,0.08);color:#4285F4">Apache Iceberg V2</span>
+      <span class="stag" style="background:rgba(52,168,83,0.08);color:#34A853">Zero-copy</span>
+      <span class="stag" style="background:rgba(123,47,255,0.08);color:#7B2FFF">ADK</span>
+      <span class="stag" style="background:rgba(234,67,53,0.08);color:#EA4335">Gemini</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const C={blue:'#4285F4',red:'#EA4335',yel:'#FBBC05',grn:'#34A853',pur:'#7B2FFF'};
+const PHASES=[
+  {ph:0,col:C.blue,info:'Click any phase above or hit <strong>Run Full Demo</strong> to animate the full end-to-end data journey.',flows:[],metrics:{rps:'—',lat:'—',agt:'0/5',prf:'—',seg:'—'},log:[]},
+  {ph:1,col:C.blue,info:'⚡ <strong>Phase 1 — External Sources:</strong> 9 systems connect via Iceberg REST Catalog Federation and zero-copy SaaS connectors. No ETL. No data movement.',flows:['f-s1','f-s2','f-s3','f-s4','f-s5','f-s6','f-s7','f-s8','f-s9'],metrics:{rps:'2.4M/s',lat:'—',agt:'0/5',prf:'—',seg:'—'},log:[{c:'#FF6B35',t:'<strong>Databricks</strong> Unity Catalog → REST handshake. Delta → Iceberg V2.'},{c:'#29B5E8',t:'<strong>Snowflake</strong> → Iceberg external tables. Zero-copy confirmed.'},{c:'#00A1E0',t:'<strong>Salesforce</strong> → SaaS connector GA. 500M CRM records accessible.'},{c:'#0072C6',t:'<strong>SAP HANA</strong> → SaaS connector live. ERP data streaming.'},{c:'#EA4335',t:'<strong>Oracle</strong> → Cross-cloud interconnect. 10 Gbps dedicated.'},{c:'#62D84E',t:'<strong>ServiceNow</strong> → SaaS connector GA. Events flowing.'},{c:'#FF9900',t:'<strong>AWS S3 / Azure</strong> → Cross-cloud read path active.'},{c:'#FBBC05',t:'<strong>Pub/Sub / Kafka</strong> → 2.4M events/sec → Iceberg write.'},{c:'#4285F4',t:'<strong>GA4 + Ads</strong> → First-party consent signals flowing.'}]},
+  {ph:2,col:C.grn,info:'🧊 <strong>Phase 2 — Apache Iceberg Federation:</strong> Iceberg V2 becomes universal format. REST Catalog federates metadata across all engines without data movement. Sub-10ms reads at tens of GBPS.',flows:['f-s1','f-s2','f-s3','f-s4','f-s5','f-s6','f-s7','f-s8','f-s9','f-i1','f-i2','f-i3','f-i4','f-i5'],metrics:{rps:'2.4M/s',lat:'8ms',agt:'0/5',prf:'—',seg:'—'},log:[{c:C.blue,t:'<strong>Iceberg REST Catalog</strong> initialized. 9 sources → 1 catalog.'},{c:C.grn,t:'<strong>BigLake Tables</strong> created. 1,247 Iceberg V2 tables registered.'},{c:C.yel,t:'<strong>Intelligent Cache</strong> primed. 40TB hot cache. Sub-10ms confirmed.'},{c:C.red,t:'<strong>Cross-Cloud Interconnect</strong> GA. 10Gbps AWS ↔ GCP active.'},{c:C.pur,t:'<strong>Streaming</strong> open. Pub/Sub → Iceberg latency: 8ms p99.'}]},
+  {ph:3,col:C.yel,info:'🛡 <strong>Phase 3 — Unified Data Platform:</strong> BigLake Metastore enforces governance across ALL engines, ALL clouds. 500M+ identities resolved. 2,400+ audiences built in under 2 minutes.',flows:['f-i1','f-i2','f-i3','f-i4','f-i5','f-u1','f-u2','f-u3','f-u4','f-u5'],metrics:{rps:'2.4M/s',lat:'7ms',agt:'0/5',prf:'500M',seg:'2,400'},log:[{c:C.grn,t:'<strong>Identity Resolution</strong> running. 500M+ profiles matched.'},{c:C.blue,t:'<strong>Metastore</strong> governance active. GDPR/CCPA enforced globally.'},{c:C.yel,t:'<strong>Data Quality</strong>: 99.94% completeness across 1,247 tables.'},{c:C.pur,t:'<strong>Customer 360°</strong> profiles hydrated. All signals merged.'},{c:C.red,t:'<strong>AI Segment Engine</strong>: 2,400 audiences built. Refresh: 1m47s.'}]},
+  {ph:4,col:C.pur,info:'🤖 <strong>Phase 4 — Vertex AI ADK Agents:</strong> 5 specialized agents read live Iceberg data. No stale copies. Data Orchestrator (12ms), Customer Intelligence (500M scores), Campaign Agent (&lt;2 min refresh), Insight (NL→SQL), Prediction (next-best-action).',flows:['f-u1','f-u2','f-u3','f-u4','f-u5','f-a1','f-a2','f-a3','f-a4','f-a5'],metrics:{rps:'2.4M/s',lat:'7ms',agt:'5/5',prf:'500M',seg:'2,400'},log:[{c:C.blue,t:'<strong>Data Orchestrator</strong> online. Query plan: 12ms.'},{c:C.grn,t:'<strong>Customer Intelligence</strong> scoring LTV + churn for 500M profiles.'},{c:C.yel,t:'<strong>Campaign Agent</strong> segment rebuild: 1m 47s ✓'},{c:C.red,t:'<strong>Insight Agent</strong> NL→SQL in 0.9s. Insight delivered.'},{c:C.pur,t:'<strong>Prediction Agent</strong> next-best-action for 500M profiles done.'},{c:C.blue,t:'All 5 agents active. ADK orchestration nominal ✓'}]},
+  {ph:5,col:C.red,info:'✦ <strong>Phase 5 — Gemini + Activation:</strong> Gemini Enterprise (RAG, 1M ctx), Gemini Enterprise CX (500M scale CCAI), Custom Apps (Looker/APIs) and 6-channel omnichannel activation — all powered by live BigLake Iceberg data.',flows:['f-a1','f-a2','f-a3','f-a4','f-a5','f-fw'],metrics:{rps:'2.4M/s',lat:'7ms',agt:'5/5',prf:'500M+',seg:'2,400+'},log:[{c:C.blue,t:'<strong>Gemini Enterprise</strong> online. RAG on live BigLake. 1M ctx.'},{c:C.grn,t:'<strong>Gemini CX</strong> active. 500M customer contexts personalized.'},{c:C.yel,t:'<strong>Custom Apps</strong>: Looker dashboards refreshed real-time.'},{c:C.red,t:'<strong>Omnichannel</strong>: 6 channels live. Audience: 1m52s refresh.'},{c:C.pur,t:'<strong>Flywheel</strong> spinning. Campaign signals → BigLake.'},{c:C.grn,t:'Conversion: +9.2% · LTV: +14% · Churn: -8% ✓'}]},
+  {ph:6,col:C.grn,info:'🔄 <strong>Phase 6 — Data Flywheel:</strong> Every click, conversion and churn signal flows back into BigLake Iceberg automatically. Agents retrain continuously. The platform becomes more intelligent with every interaction.',flows:['f-fw','f-a1','f-a2','f-a3','f-a4','f-a5'],metrics:{rps:'2.4M/s',lat:'6ms',agt:'5/5',prf:'500M+',seg:'2,500+'},log:[{c:C.red,t:'<strong>Flywheel activated.</strong> 6-channel signals → BigLake.'},{c:C.blue,t:'<strong>Conversion signals</strong> from Paid Media ingested.'},{c:C.grn,t:'<strong>Churn signals</strong>: 2.3M events. Models updating.'},{c:C.pur,t:'<strong>Prediction Agent</strong> retraining. 500M scores updated.'},{c:C.yel,t:'<strong>Campaign Agent</strong> refining 2,400+ segments.'},{c:C.grn,t:'Flywheel cycle: LTV +2.1% acc. System self-optimizing ✓'}]}
+];
+const FLOW_COLORS={'f-s1':'#FF6B35','f-s2':'#29B5E8','f-s3':'#00A1E0','f-s4':'#0072C6','f-s5':'#EA4335','f-s6':'#62D84E','f-s7':'#FF9900','f-s8':'#FBBC05','f-s9':'#4285F4','f-i1':'#4285F4','f-i2':'#34A853','f-i3':'#EA4335','f-i4':'#FBBC05','f-i5':'#A67FFF','f-u1':'#4285F4','f-u2':'#34A853','f-u3':'#FBBC05','f-u4':'#EA4335','f-u5':'#A67FFF','f-a1':'#4285F4','f-a2':'#34A853','f-a3':'#FBBC05','f-a4':'#EA4335','f-a5':'#A67FFF','f-fw':'#EA4335'};
+
+let phase=0,playing=false,playTimer=null;
+const intervals=[];
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-US',{hour12:false});}
+tick();setInterval(tick,1000);
+
+function go(n){
+  phase=n;const P=PHASES[n];
+  document.querySelectorAll('.pbtn').forEach(b=>{b.classList.remove('on');b.style.background='';b.style.color='';b.style.boxShadow='';});
+  const ab=document.querySelector(`[data-p="${n}"]`);
+  if(ab){ab.classList.add('on');ab.style.background=P.col;ab.style.color='#fff';ab.style.boxShadow=`0 4px 12px ${P.col}44`;}
+  const bn=document.getElementById('banner');
+  bn.style.borderColor=P.col;bn.style.background=P.col+'0D';
+  document.getElementById('bannerTxt').innerHTML=P.info;
+  document.querySelectorAll('[id^="f-"]').forEach(el=>{el.style.opacity='0.08';el.style.strokeWidth='1.5';});
+  P.flows.forEach(id=>{const el=document.getElementById(id);if(el){el.style.opacity='1';el.style.strokeWidth='2.5';}});
+  const M=P.metrics;
+  document.getElementById('m-rps').textContent=M.rps;
+  document.getElementById('m-lat').textContent=M.lat;
+  document.getElementById('m-agt').textContent=M.agt;
+  document.getElementById('m-prf').textContent=M.prf;
+  document.getElementById('m-seg').textContent=M.seg;
+  const agOn=n>=4;
+  for(let i=1;i<=5;i++){const pb=document.getElementById('pb'+i);if(pb){pb.style.transition='width 1.4s ease';pb.setAttribute('width',agOn?196:0);}}
+  ['gb1','gb2'].forEach(id=>{const el=document.getElementById(id);if(el){el.style.transition='width 1.7s ease';el.setAttribute('width',n>=5?222:0);}});
+  clearParticles();if(n>0)spawnParticles(P.flows);
+  if(n>0)addLog(P.log,P.col);
+}
+function clearParticles(){intervals.forEach(clearInterval);intervals.length=0;document.getElementById('ptcls').innerHTML='';}
+function spawnParticles(fids){
+  const ptcls=document.getElementById('ptcls');
+  fids.forEach((fid,fi)=>{
+    const path=document.getElementById(fid);if(!path)return;
+    let plen;try{plen=path.getTotalLength();}catch(e){plen=120;}
+    const pc=FLOW_COLORS[fid]||'#4285F4';
+    const fire=()=>{
+      const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('r','4.5');c.setAttribute('fill',pc);c.setAttribute('opacity','0.9');c.setAttribute('filter','url(#fx-soft)');
+      ptcls.appendChild(c);
+      let st=null;const dur=1100+Math.random()*600;
+      const anim=ts=>{if(!st)st=ts;const t=Math.min((ts-st)/dur,1);try{const pt=path.getPointAtLength(t*plen);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);}catch(e){}if(t<1)requestAnimationFrame(anim);else c.remove();};
+      requestAnimationFrame(anim);
+    };
+    setTimeout(fire,fi*85);const iv=setInterval(fire,750+fi*110);intervals.push(iv);
+  });
+}
+function addLog(entries,phColor){
+  const body=document.getElementById('logBody');
+  const sep=document.createElement('div');sep.style.cssText='height:1px;background:#EEF2FC;margin:7px 0 9px';body.appendChild(sep);
+  entries.forEach((e,i)=>{setTimeout(()=>{const d=document.createElement('div');d.className='entry';d.innerHTML=`<div class="edot" style="background:${e.c}"></div><div class="etext">${e.t}</div>`;body.appendChild(d);const w=document.getElementById('logWrap');w.scrollTop=w.scrollHeight;},i*320);});
+}
+function togglePlay(){
+  playing=!playing;const btn=document.getElementById('playBtn');
+  if(playing){btn.textContent='⏸  Pause Demo';btn.style.background=C.red;btn.style.boxShadow=`0 2px 10px ${C.red}44`;if(phase===0)go(1);playTimer=setInterval(()=>go(phase>=6?1:phase+1),4800);}
+  else{btn.textContent='▶  Run Full Demo';btn.style.background=C.blue;btn.style.boxShadow=`0 2px 10px ${C.blue}44`;clearInterval(playTimer);}
+}
+document.querySelectorAll('[id^="f-"]').forEach(el=>{el.style.opacity='0.08';});
+(function rotateRing(){let a=0;const ring=document.getElementById('think-ring');setInterval(()=>{if(!ring)return;a=(a+2)%360;ring.setAttribute('transform',`rotate(${a} 768 590)`);},30);})();
+</script>
+</body>
+</html>
